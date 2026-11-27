@@ -1,0 +1,56 @@
+﻿@page "/profile"
+@rendermode InteractiveServer
+@using LearnEmployees.Services
+@using LearnEmployees.Models
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<h3>Личный профиль</h3>
+
+@if (currentUser == null && !isLoading)
+{
+    <div>
+        Вы не авторизованы. Пожалуйста, <a href="/login">войдите в систему</a>.
+    </div>
+}
+else if (isLoading)
+{
+    <p>Загрузка данных...</p>
+}
+else
+{
+    <div>
+        <p>@currentUser.FirstName @currentUser.LastName</p>
+        <p>Логин: @currentUser.Login</p>
+        <p>ID пользователя в системе: @currentUser.IdUserSystem</p>
+    </div>
+
+    <button @onclick="HandleLogout" style="color: red;">
+        Выйти из системы
+    </button>
+}
+
+@code {
+    private UserSystem? currentUser;
+    private bool isLoading = true;
+
+    // Используем OnAfterRenderAsync (еще не отрисован хтмл)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Теперь JavaScript доступен, можно безопасно лезть в LocalStorage
+            currentUser = await Auth.GetCurrentUserAsync();
+            isLoading = false;
+
+            //нужно обновить интерфейс
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleLogout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+}
